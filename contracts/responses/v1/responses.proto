@@ -1,0 +1,79 @@
+syntax = "proto3";
+package responsesv1;
+
+option go_package = "github.com/devathh/align/responses;responsespb";
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/empty.proto";
+
+import "google/api/annotations.proto";
+import "proto/protovalidate/buf/validate/validate.proto";
+
+message Response {
+    string id = 1;
+    string applicant_id = 2;
+    string vacancy_id = 3;
+
+    google.protobuf.Timestamp created_at = 4;
+
+    reserved 5 to 10;
+}
+
+message ResponseList {
+    repeated Response responses = 1;
+}
+
+service Responses {
+    // Create response to the vacancy
+    // METADATA: jwt-token of user
+    rpc CreateResponse(CreateRequest) returns (Response) {
+        option (google.api.http) = {
+            post: "/api/v1/response"
+            body: "*"
+        };
+    }
+
+    // Delete the response by id
+    // METADATA: jwt-token of user
+    rpc DeleteResponse(DeleteRequest) returns (google.protobuf.Empty) {
+        option (google.api.http) = {
+            delete: "/api/v1/response/{response_id}"
+        };
+    }
+
+    // Get all responses of appicant
+    // METADATA: jwt-token of user
+    rpc GetAllResponses(google.protobuf.Empty) returns (ResponseList) {
+        option (google.api.http) = {
+            get: "/api/v1/responses"
+        };
+    }
+
+    // Get all responses about the vacancy
+    rpc GetAllVacancyResponses(GetRequest) returns (ResponseList) {
+        option (google.api.http) = {
+            get: "/api/v1/responses/{vacancy_id}"
+        };
+    }
+}
+
+message CreateRequest {
+    string vacancy_id = 1 [
+        (buf.validate.field).required = true,
+        (buf.validate.field).string.uuid = true
+    ];
+}
+
+message GetRequest {
+    string vacancy_id = 1 [
+        (buf.validate.field).required = true,
+        (buf.validate.field).string.uuid = true
+    ];
+}
+
+message DeleteRequest {
+    string response_id = 1 [
+        (buf.validate.field).required = true,
+        (buf.validate.field).string.uuid = true
+    ];
+}

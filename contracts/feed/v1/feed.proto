@@ -1,0 +1,69 @@
+syntax = "proto3";
+package feedv1;
+
+option go_package = "github.com/devathh/align/feed;feedpb";
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+
+import "google/api/annotations.proto";
+import "proto/protovalidate/buf/validate/validate.proto";
+
+message Vacancy {
+    string id = 1; // uuid v7
+    string creator_id = 2;
+    string title = 3;
+    string description = 4;
+
+    Salary salary = 5;
+
+    google.protobuf.Timestamp created_at = 6;
+    google.protobuf.Timestamp updated_at = 7;
+
+    reserved 8 to 15;
+}
+
+message Salary {
+    uint32 amount = 1;
+    string currency = 2;
+}
+
+message FeedModel {
+    repeated Vacancy vacancies = 1;
+}
+
+service Feed {
+    // Get feed by pagination
+    rpc GetFeed(GetRequest) returns (FeedModel) {
+        option (google.api.http) = {
+            get: "/api/v1/responses" 
+        }; // query params: limit and before_id
+    }
+
+    // Mark the vacancy as checked
+    // save in redis
+    // METADATA: jwt-token
+    rpc CheckVacancy(CheckRequest) returns (google.protobuf.Empty) {
+        option (google.api.http) = {
+            post: "/api/v1/check"
+        };
+    }
+}
+
+message GetRequest {
+    uint32 limit = 1 [
+        (buf.validate.field).required = true,
+        (buf.validate.field).uint32.gte = 1
+    ];
+    string before_id = 2 [
+        (buf.validate.field).required = true,
+        (buf.validate.field).string.uuid = true
+    ];
+}
+
+message CheckRequest {
+    string vacancy_id = 1 [
+        (buf.validate.field).required = true,
+        (buf.validate.field).string.uuid = true
+    ];
+}
